@@ -401,6 +401,7 @@ async function loadBuilderPoolInfo(address) {
 
 async function loadBuilder() {
   updateBuilderRule();
+  normaliseFeeSlippage(); // clean 0.3 / 0.05 on every Builder load (see above)
   if (!state.builderPools.length) {
     try {
       const data = await api('/api/universe/pools?limit=60&sort=oldest');
@@ -435,14 +436,23 @@ $('#b-pool-addr').addEventListener('change', () => { const a = $('#b-pool-addr')
   document.getElementById(id).addEventListener('input', updateBuilderPreview);
 });
 
-// Keep the fee/slippage inputs free of float step artifacts in the DOM too
-// (a number input can hold 0.30000001192092896 after step arithmetic).
-// Normalise on change (not on every keystroke) so typing is unaffected.
-[['b-fee', 2], ['b-slippage', 2]].forEach(([id, dp]) => {
-  document.getElementById(id).addEventListener('change', (e) => {
-    const v = Number(e.target.value);
-    if (Number.isFinite(v)) e.target.value = (Math.round(v * 10 ** dp) / 10 ** dp).toFixed(dp);
+// Keep the fee/slippage inputs free of float step artifacts in the DOM too.
+// A number input with a fixed step (e.g. step="0.05") makes Chrome align
+// the value to the step grid through float32, so 0.3 can surface as
+// 0.30000001192092896 (and 0.05 as 0.05000000074505806) in .value — the
+// display still reads "0.3"/"0.05", but the underlying value is dirty.
+// Two defences: (1) step="any" in index.html, so no step alignment runs;
+// (2) normalise the values to 2 decimals on every Builder load AND on
+// change (not on every keystroke) so typing is unaffected.
+function normaliseFeeSlippage() {
+  [['b-fee', 2], ['b-slippage', 2]].forEach(([id, dp]) => {
+    const el = document.getElementById(id);
+    const v = Number(el.value);
+    if (Number.isFinite(v)) el.value = (Math.round(v * 10 ** dp) / 10 ** dp).toFixed(dp);
   });
+}
+[['b-fee', 2], ['b-slippage', 2]].forEach(([id]) => {
+  document.getElementById(id).addEventListener('change', normaliseFeeSlippage);
 });
 
 async function runBacktestFromBuilder(compare) {
