@@ -23,7 +23,7 @@
 // process.env take precedence over .env (same fix as the Analytics project).
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, readdirSync, writeFileSync, statSync } from 'node:fs';
-import { join, extname, dirname } from 'node:path';
+import { join, extname, dirname, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config } from './lib/config.mjs';
 import { loadUniverse } from './lib/universe.mjs';
@@ -60,7 +60,11 @@ function sendStatic(res, reqPath) {
   const rel = reqPath === '/' ? 'index.html' : reqPath.replace(/^\/+/, '');
   const file = join(PUBLIC, rel);
   // Prevent directory traversal: resolved path must stay under public/.
-  if (!file.startsWith(PUBLIC + '/') && file !== join(PUBLIC, 'index.html')) {
+  // Use path.relative so the check works on every OS: on Windows, join()
+  // produces backslashes, so a literal PUBLIC + '/' prefix never matches
+  // (that bug made every file except index.html return 403 on Windows).
+  const relToPublic = relative(PUBLIC, file);
+  if (relToPublic.startsWith('..') || isAbsolute(relToPublic)) {
     res.writeHead(403); res.end('forbidden'); return;
   }
   if (!existsSync(file) || !statSync(file).isFile()) {
