@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solana QuantLab — Survivorship-Aware DEX Backtesting</title>
+<link rel="stylesheet" href="/styles.css">
+<script src="/vendor/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path fill="#7138F5" d="M6 7 L26 7 L22 11 L2 11 Z"/><path fill="#3478F6" d="M6 14 L26 14 L22 18 L2 18 Z"/><path fill="#22D3C5" d="M6 21 L26 21 L22 25 L2 25 Z"/></svg>
+      <div><div class="brand-name">Solana<br>QuantLab</div><div class="brand-sub">Backtest · Analyze · Manage Risk</div></div>
+    </div>
+    <nav class="nav">
+      <a href="#/overview" data-page="overview" class="active"><svg viewBox="0 0 24 24"><path d="M3 11 L12 3 L21 11 V21 H14 V15 H10 V21 H3 Z"/></svg>Overview</a>
+      <a href="#/builder" data-page="builder"><svg viewBox="0 0 24 24"><path d="M4 6 H20 M4 12 H20 M4 18 H20" stroke-width="2" stroke="currentColor" fill="none"/><circle cx="9" cy="6" r="2.2"/><circle cx="15" cy="12" r="2.2"/><circle cx="7" cy="18" r="2.2"/></svg>Strategy Builder</a>
+      <a href="#/results" data-page="results"><svg viewBox="0 0 24 24"><path d="M4 20 V10 M10 20 V4 M16 20 V13 M22 20 H2" stroke-width="2" stroke="currentColor" fill="none"/></svg>Backtest Results</a>
+      <a href="#/risk" data-page="risk"><svg viewBox="0 0 24 24"><path d="M12 2 L20 5 V11 C20 17 16 21 12 22 C8 21 4 17 4 11 V5 Z" fill="none" stroke="currentColor" stroke-width="2"/></svg>Risk Analysis</a>
+      <a href="#/universe" data-page="universe"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 5 V19 C4 20.7 7.6 22 12 22 C16.4 22 20 20.7 20 19 V5 M4 12 C4 13.7 7.6 15 12 15 C16.4 15 20 13.7 20 12" fill="none" stroke="currentColor" stroke-width="2"/></svg>Pool Universe</a>
+      <a href="#/methodology" data-page="methodology"><svg viewBox="0 0 24 24"><path d="M4 4 H20 V20 H4 Z M8 8 H16 M8 12 H16 M8 16 H12" fill="none" stroke="currentColor" stroke-width="2"/></svg>Methodology &amp; Data</a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="powered"><span class="cg-dot">●</span> Powered by<br><strong>CoinGecko</strong><br>&amp; <strong>Solana</strong></div>
+      <div class="health" id="health-line">Connecting…</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="title-block">
+        <h1>Solana <span class="grad">QuantLab</span></h1>
+        <p class="tagline">Test your DEX strategy with real Solana data, including inactive pools. Get accurate results, measure risk, and trade smarter.</p>
+      </div>
+      <div class="top-actions">
+        <div class="window-pill" id="header-window" title="History window of the latest backtest">No backtest yet</div>
+        <button class="btn-primary" id="header-run">▶ Run Backtest</button>
+        <div class="chain-pill"><svg viewBox="0 0 32 32" class="mini-logo"><path fill="#7138F5" d="M6 7 L26 7 L22 11 L2 11 Z"/><path fill="#3478F6" d="M6 14 L26 14 L22 18 L2 18 Z"/><path fill="#22D3C5" d="M6 21 L26 21 L22 25 L2 25 Z"/></svg> Solana ▾</div>
+      </div>
+    </header>
+
+    <!-- ============ OVERVIEW ============ -->
+    <section class="page" id="page-overview">
+      <div id="overview-empty" class="empty-state hidden">
+        <h2>No backtests run yet</h2>
+        <p>This dashboard shows real results only. Run your first backtest in the Strategy Builder — the default pool (Fartcoin / SOL, longest history) is ready, or pick any pool from the universe.</p>
+        <button class="btn-primary" onclick="location.hash='#/builder'">Open Strategy Builder</button>
+        <p class="muted small" id="overview-empty-coverage"></p>
+      </div>
+      <div id="overview-body" class="hidden">
+        <div class="kpi-grid" id="overview-kpis"></div>
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h2>Performance Overview</h2><div class="tabs" id="overview-tabs"><button class="tab active" data-tab="equity">Equity Curve</button><button class="tab" data-tab="drawdown">Drawdown</button></div></div>
+            <div class="legend"><span class="dot purple"></span><span id="ov-legend-a">Strategy</span><span class="dot gray"></span>Buy &amp; Hold</div>
+            <div class="chart-wrap"><canvas id="overview-chart"></canvas></div>
+            <p class="muted small" id="overview-window"></p>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Risk at a Glance</h2></div>
+            <div class="donut-wrap"><canvas id="overview-donut"></canvas><div class="donut-center"><div id="ov-dd-pct">—</div><div class="muted small">Max DD</div></div></div>
+            <div class="risk-mini">
+              <div class="mini-card"><span class="muted">Exposure</span><strong id="ov-exposure">—</strong></div>
+              <div class="mini-card"><span class="muted">Total Trades</span><strong id="ov-trades">—</strong></div>
+            </div>
+            <p class="muted small" id="ov-risk-note"></p>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="panel">
+            <div class="panel-head"><h2>Strategy Comparison</h2></div>
+            <div id="overview-compare"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Pool Universe</h2><a href="#/universe" class="link">View All →</a></div>
+            <div class="big-number" id="ov-pools">—</div>
+            <div class="muted small">Total pools</div>
+            <div class="split"><span><span class="dot green"></span>Active <strong id="ov-active">—</strong></span><span><span class="dot red"></span>Inactive <strong id="ov-inactive">—</strong></span></div>
+            <div class="bar-row" id="ov-dex-bars"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Key Insights</h2></div>
+            <ul class="insights" id="ov-insights"></ul>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Recent Backtest Activity</h2></div>
+          <div id="overview-runs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ STRATEGY BUILDER ============ -->
+    <section class="page hidden" id="page-builder">
+      <div class="grid-2 builder-grid">
+        <div class="panel">
+          <div class="panel-head"><h2>⚙️ Strategy Configuration</h2><span class="muted small">All parameters are real — the engine runs them exactly as set.</span></div>
+          <form id="builder-form" onsubmit="return false">
+            <label>Pool
+              <select id="b-pool"></select>
+            </label>
+            <label>…or paste a pool address
+              <input id="b-pool-addr" type="text" placeholder="Pool address (overrides the selection above)" spellcheck="false">
+            </label>
+            <div class="pool-info" id="b-pool-info">Select a pool to see its pair, status, history window and strategy readiness.</div>
+            <div class="form-row">
+              <label>Timeframe
+                <select id="b-timeframe"><option value="hour" selected>Hourly (default)</option><option value="day">Daily</option><option value="minute">Minute</option></select>
+              </label>
+              <label>Initial capital (USD)
+                <input id="b-capital" type="number" min="1" step="1" value="10000">
+              </label>
+            </div>
+            <div class="form-row">
+              <label>History start (optional)
+                <input id="b-start" type="date">
+              </label>
+              <label>History end (optional)
+                <input id="b-end" type="date">
+              </label>
+            </div>
+            <p class="muted small">Leave the dates empty to use the pool's full available history. The range can only narrow the real window — it never invents candles outside it.</p>
+            <label>Strategy
+              <select id="b-strategy">
+                <option value="ma" selected>Moving Average Crossover</option>
+                <option value="momentum">Momentum Strategy</option>
+                <option value="mean-reversion">Mean Reversion</option>
+                <option value="buy-hold">Buy &amp; Hold (baseline)</option>
+              </select>
+            </label>
+            <div id="b-params-ma" class="param-group">
+              <div class="form-row">
+                <label>Fast MA <input id="b-fast" type="number" min="2" step="1" value="20"></label>
+                <label>Slow MA <input id="b-slow" type="number" min="3" step="1" value="50"></label>
+              </div>
+            </div>
+            <div id="b-params-momentum" class="param-group hidden">
+              <div class="form-row">
+                <label>Lookback (candles) <input id="b-lookback" type="number" min="2" step="1" value="12"></label>
+                <label>Entry threshold % <input id="b-mom-entry" type="number" step="0.1" value="2"></label>
+              </div>
+            </div>
+            <div id="b-params-meanrev" class="param-group hidden">
+              <div class="form-row">
+                <label>Mean-reversion MA <input id="b-meanrev-ma" type="number" min="2" step="1" value="20"></label>
+                <label>Entry deviation % <input id="b-meanrev-entry" type="number" step="0.5" value="-5"></label>
+              </div>
+            </div>
+            <div class="rule-box" id="b-rule"></div>
+            <div class="form-row">
+              <label>Fee per side % <input id="b-fee" type="number" min="0" max="5" step="0.05" value="0.3"></label>
+              <label>Slippage % <input id="b-slippage" type="number" min="0" max="2" step="0.01" value="0.05"></label>
+            </div>
+            <p class="muted small">Position sizing: all-in — 100% of equity, long only, one position at a time, no leverage. A signal at the close of candle <em>t</em> executes at the open of candle <em>t+1</em>. Any open position is closed at the close of the last candle.</p>
+            <div class="btn-row">
+              <button class="btn-primary" id="b-run" type="button">▶ Run Backtest</button>
+              <button class="btn-ghost" id="b-compare" type="button">Compare all 4 strategies</button>
+            </div>
+            <div class="form-status" id="b-status"></div>
+          </form>
+        </div>
+        <div>
+          <div class="panel">
+            <div class="panel-head"><h2>What will be tested</h2></div>
+            <div id="b-preview" class="muted">Configure the strategy on the left. The preview shows the exact run that will execute — pool, window, parameters, fee and slippage — before you spend any API calls.</div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Honest constraints</h2></div>
+            <ul class="notes">
+              <li>Pools launched in Dec 2026 have <strong>days</strong> of history, not months. MA 20/50 needs 50 candles — hourly is the default because daily candles do not exist yet for these pools.</li>
+              <li>A pool with fewer candles than its strategy needs is <strong>excluded</strong> from that run, with the reason shown — never run on insufficient data.</li>
+              <li>OHLCV is price + volume only. It carries <strong>no reserve/liquidity</strong> data, so liquidity risk is assessed from volume, not from reserves.</li>
+              <li>Annualised Sharpe/Sortino from a few days of hourly data are mathematically defined but statistically weak — the window length is always shown next to them.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ BACKTEST RESULTS ============ -->
+    <section class="page hidden" id="page-results">
+      <div id="results-empty" class="empty-state">
+        <h2>No backtest result yet</h2>
+        <p>Run a backtest from the Strategy Builder. Results here are always computed live from real OHLCV — never pre-filled.</p>
+        <button class="btn-primary" onclick="location.hash='#/builder'">Open Strategy Builder</button>
+      </div>
+      <div id="results-body" class="hidden">
+        <div class="result-meta" id="results-meta"></div>
+        <div class="kpi-grid" id="results-kpis"></div>
+        <div class="panel">
+          <div class="panel-head"><h2>Performance Overview</h2><div class="tabs" id="results-tabs"><button class="tab active" data-tab="equity">Equity Curve</button><button class="tab" data-tab="drawdown">Drawdown</button><button class="tab" data-tab="trades">Trade Analysis</button></div></div>
+          <div class="legend"><span class="dot purple"></span><span id="res-legend-a">Strategy</span><span class="dot gray"></span>Buy &amp; Hold</div>
+          <div class="chart-wrap"><canvas id="results-chart"></canvas></div>
+          <p class="muted small" id="results-window"></p>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Strategy Comparison <span class="muted small" id="compare-note"></span></h2><button class="btn-ghost" id="compare-run">Run comparison on this pool</button></div>
+          <div id="compare-table"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Trade History</h2><span class="muted small" id="trades-count"></span></div>
+          <div class="table-wrap"><table id="trades-table">
+            <thead><tr><th>#</th><th>Entry</th><th>Exit</th><th>Units</th><th>Entry → Exit</th><th>Fees</th><th>Slippage</th><th>Net PnL</th><th>Return</th><th>Hold</th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+          <div class="pager" id="trades-pager"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ RISK ANALYSIS ============ -->
+    <section class="page hidden" id="page-risk">
+      <div id="risk-empty" class="empty-state">
+        <h2>No backtest result yet</h2>
+        <p>Risk metrics are computed from a real backtest run. Run one first in the Strategy Builder.</p>
+        <button class="btn-primary" onclick="location.hash='#/builder'">Open Strategy Builder</button>
+      </div>
+      <div id="risk-body" class="hidden">
+        <div class="result-meta" id="risk-meta"></div>
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h2>Maximum Drawdown</h2></div>
+            <div class="donut-wrap"><canvas id="risk-donut"></canvas><div class="donut-center"><div id="risk-dd-pct">—</div><div class="muted small">Max DD</div></div></div>
+            <div class="risk-mini">
+              <div class="mini-card"><span class="muted">In Position</span><strong id="risk-inpos">—</strong></div>
+              <div class="mini-card"><span class="muted">Cash</span><strong id="risk-cash">—</strong></div>
+            </div>
+            <p class="muted small">Drawdown is peak-to-trough on the net equity curve (after fees and slippage). The donut splits time in position vs time in cash.</p>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Risk Metrics</h2></div>
+            <div id="risk-grid" class="metric-grid"></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h2>Costs &amp; Liquidity Impact</h2></div>
+            <div id="risk-costs"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Losses &amp; Worst Periods</h2></div>
+            <div id="risk-losses"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>How each metric is calculated</h2></div>
+          <ul class="notes">
+            <li><strong>Sharpe</strong> = mean per-candle return / sample std × √N, N = periods/year (hourly 8760, daily 365). Risk-free rate = 0. “n/a” when std = 0 or fewer than 2 candles.</li>
+            <li><strong>Sortino</strong> = same, but the denominator is downside deviation √(mean of min(r,0)²). “n/a” when there is no downside observation.</li>
+            <li><strong>Volatility</strong> = annualised std of per-candle returns (std × √N).</li>
+            <li><strong>Risk/Reward</strong> = average winning trade / average losing trade (magnitude). “n/a” when there are no losing trades; ∞ when there are wins and no losses.</li>
+            <li><strong>Consecutive losses</strong> = longest run of losing trades in chronological order.</li>
+            <li><strong>Liquidity risk</strong>: OHLCV carries no reserve data, so it is assessed from traded volume in the window (average volume per candle, thinnest 10% of candles) — not from reserves. Do not read it as an on-chain liquidity guarantee.</li>
+            <li><strong>Slippage / transaction cost impact</strong> = total slippage and fees paid, and each as a share of gross PnL. Both are charged on every trade by the engine.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ POOL UNIVERSE ============ -->
+    <section class="page hidden" id="page-universe">
+      <div class="kpi-grid" id="universe-kpis"></div>
+      <div class="panel">
+        <div class="panel-head"><h2>Pools</h2>
+          <div class="filters">
+            <input id="u-q" type="text" placeholder="Search address, name, symbol…" spellcheck="false">
+            <select id="u-status"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+            <select id="u-dex"><option value="">All DEXes</option></select>
+            <button class="btn-ghost" id="u-apply">Apply</button>
+          </div>
+        </div>
+        <div class="table-wrap"><table id="universe-table">
+          <thead><tr><th>Pool</th><th>DEX</th><th>Created</th><th>Status</th><th>OHLCV (hour)</th><th>OHLCV (day)</th><th>Last price</th><th>Last reserve</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+        <div class="pager" id="universe-pager"></div>
+        <p class="muted small">Status: <strong>active</strong> = present in the latest snapshot; <strong>inactive</strong> = seen before but absent from the latest snapshot (died, migrated or delisted) — kept in the universe so backtests are not biased toward survivors. OHLCV “not fetched” means no candles are cached yet for that timeframe; running a backtest fetches them.</p>
+      </div>
+      <div class="panel hidden" id="pool-detail">
+        <div class="panel-head"><h2 id="pd-title">Pool detail</h2><button class="btn-primary" id="pd-backtest">Backtest this pool</button></div>
+        <div id="pd-body"></div>
+      </div>
+    </section>
+
+    <!-- ============ METHODOLOGY & DATA ============ -->
+    <section class="page hidden" id="page-methodology">
+      <div class="panel">
+        <div class="panel-head"><h2>Methodology &amp; Data</h2><span class="muted small">Everything a judge needs to verify the results.</span></div>
+        <div class="method">
+          <h3>CoinGecko API integration</h3>
+          <p>OHLCV comes from CoinGecko data: the <strong>CoinGecko Pro API</strong> (<code>pro-api.coingecko.com</code>, Analyst plan, free hackathon claim) when a key is configured, with <strong>keyless GeckoTerminal</strong> (<code>api.geckoterminal.com</code>) as the fallback. The key lives only in <code>app/.env</code> (mode 600, gitignored) and is never sent to the browser, logged, or committed. <span id="m-key-status">Checking key status…</span></p>
+          <h3>Data ingestion</h3>
+          <p>The pool universe is a one-time copy of dated snapshots (currently <span id="m-snapshots">—</span>), taken from the project's own <code>data/snapshots/</code>. OHLCV is fetched per pool, paged backwards via <code>before_timestamp</code> (max 1000 candles per page), de-duplicated, sorted oldest-first, and cached to <code>data/ohlcv/</code> so repeated backtests do not re-fetch. Upstream calls are rate-limited (GeckoTerminal self-cap 20/min, Pro API 100/min) with retries on 429.</p>
+          <h3>Data normalisation</h3>
+          <p>Candles are <code>[timestamp, open, high, low, close, volume_usd]</code>. Duplicates are dropped by timestamp; the cache stores them oldest-first. A candle's volume is USD volume for that interval. OHLCV carries <strong>no reserve/liquidity</strong> data — price + volume only.</p>
+          <h3>Historical pool universe</h3>
+          <p><span id="m-universe">—</span> A pool is <strong>active</strong> if it appears in the latest snapshot; <strong>inactive</strong> if it was seen before but is absent (died, migrated, delisted). Inactive pools are <strong>kept</strong> in the universe and in historical evaluation — dropping them would bias every result toward survivors. The universe is a copy taken at build start; re-copying snapshots before submission refreshes it.</p>
+          <h3>Backtesting methodology</h3>
+          <p>Long only, all-in (100% of equity), one position at a time, no leverage, no shorting. A signal computed at the close of candle <em>t</em> executes at the <strong>open of candle <em>t+1</em></strong> — never at the close of <em>t</em>. Any open position is closed at the close of the last candle (forced exit). Default timeframe is <strong>hourly</strong>: pools launched in Dec 2026 have days of history, so MA 20/50 (50 candles) cannot run on daily candles yet. The per-pool window is stated honestly on every result: from the first candle to the last, with the candle count and day count.</p>
+          <h3>Fee &amp; slippage model</h3>
+          <p>Applied to <strong>every</strong> trade, no exceptions. Fee <code>f = 0.3%</code> per side (configurable 0–5%), slippage <code>s = 0.05%</code> on execution price (configurable 0–2%). Entry: <code>fee = f × equity</code>; <code>units = equity × (1−f) / (P_exec × (1+s))</code>. Exit: <code>gross = units × P_exec × (1−s)</code>; <code>fee = f × gross</code>; <code>net = gross × (1−f)</code>. A single round trip returns <code>(1−f)² × (1−s)/(1+s) × (P2/P1) − 1</code>.</p>
+          <h3>Strategies</h3>
+          <p><strong>Buy &amp; Hold</strong> (baseline): buy at the open of the first candle, sell at the close of the last. <strong>MA Crossover</strong>: long when fast SMA crosses above slow SMA, exit on the cross down (defaults 20/50). <strong>Momentum</strong>: long when the 12-candle return exceeds +2%, exit when it turns negative. <strong>Mean Reversion</strong>: long when price is 5% below its 20-candle average, exit when it reverts to the average. Full rules and parameters: <code>QUANT-SPEC.md</code> in the repo.</p>
+          <h3>Survivorship-bias handling</h3>
+          <p>Backtests run on the full historical universe, including pools that later died. A pool's status is taken from the observation window, never from "is it alive today" as if that were known in the past. Pools with too few candles for a strategy are excluded from that run with the reason shown — not silently dropped from the universe.</p>
+          <h3>Look-ahead-bias prevention</h3>
+          <p>A signal at time <em>T</em> uses only candles with timestamp ≤ <em>T</em>. Verified by the truncation test: running on candles <code>0..T</code> vs <code>0..T+K</code> produces identical trades at times ≤ <em>T</em>. The engine is deterministic — same inputs give bit-for-bit identical outputs (no randomness, no wall-clock).</p>
+          <h3>Correctness checks (must pass before any result is shown as valid)</h3>
+          <p><span id="m-tests">—</span> Buy-and-hold 100→110 = <strong>+9.2317%</strong> exact; a no-trade run returns Net PnL 0, 0 trades, flat equity; a single-trade hand calculation (MA 2/3) gives Net PnL <strong>+$308.45</strong>, +3.08%, 1 trade — all verified in Node (<code>npm test</code>).</p>
+          <h3>Data limitations (read before trusting a number)</h3>
+          <ul class="notes">
+            <li>Pools in this universe launched in Dec 2026 — history is <strong>days</strong>, not the 11 months shown in the design mockup. Never compare a 3-day backtest to a multi-year one.</li>
+            <li>OHLCV reach: daily ~1 year, hourly ~209 days (a <code>before_timestamp</code> older than ~6 months is rejected with HTTP 401 — treated as the history boundary, not an error).</li>
+            <li>OHLCV has no reserve data. Liquidity risk is assessed from volume, not reserves — it is not an on-chain liquidity guarantee.</li>
+            <li>Annualised Sharpe/Sortino from a few days of hourly data are mathematically defined but statistically weak. The window length is always displayed next to them.</li>
+            <li>Stop-loss is <strong>not implemented</strong> in this build (the strategies do not use one). Slippage is a fixed model (0.05%), not measured execution slippage.</li>
+            <li>Results are historical simulations (paper trading). They are not a promise of future returns and not financial advice.</li>
+          </ul>
+          <h3>Reproducibility</h3>
+          <p><code>npm install &amp;&amp; npm run backtest -- --strategy ma --pool &lt;address&gt;</code> reproduces any CLI result. The web dashboard runs the same engine (<code>lib/backtest.mjs</code>) through <code>/api/backtest</code>. Test suite: <code>npm test</code>. No API key is required to run the backtester (keyless GeckoTerminal works); the Analyst key only raises the rate limit.</p>
+          <p class="muted small">Data: CoinGecko / GeckoTerminal. Attribution: price and pool data © CoinGecko. Solana network data via GeckoTerminal on-chain endpoints.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="foot muted small">Solana QuantLab — Survivorship-Aware DEX Backtesting &amp; Risk Intelligence · Long Tail Hackathon, Trading &amp; Financial Markets · Real data only · <span id="foot-health"></span></footer>
+  </main>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>

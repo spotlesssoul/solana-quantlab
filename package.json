@@ -1,0 +1,1 @@
+{"description":"Solana QuantLab — Survivorship-Aware DEX Backtesting & Risk Intelligence","engines":{"node":">=20"},"name":"solana-quantlab","private":true,"scripts":{"backtest":"node cli/backtest.mjs","start":"node server.mjs","test":"node --test test/*.test.mjs"},"type":"module","version":"0.1.0"}

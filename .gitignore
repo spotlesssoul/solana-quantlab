@@ -1,0 +1,4 @@
+node_modules/
+.env
+data/ohlcv/
+data/runs.json
