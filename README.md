@@ -25,7 +25,7 @@ inventing a number.
 
 ```sh
 npm install          # no dependencies (pure Node >= 20)
-npm test             # 27 unit + known-answer + validation tests
+npm test             # 30 tests (engine + validation + server)
 npm run backtest -- --list-universe
 npm run backtest -- --strategy ma --pool Bzc9NZfMqkXR6fz1DBph7BDf9BroyEf6pnzESP7v5iiw
 npm start            # dashboard at http://127.0.0.1:3000
@@ -173,7 +173,7 @@ trading only.
 
 ## Correctness — the decisive criterion
 
-`npm test` — **27 tests, all passing**, including the three
+`npm test` — **30 tests, all passing**, including the three
 known-answer checks (QUANT-SPEC.md §4):
 
 - (a) Buy & Hold 100 → 110 = **+9.2317% exact** (matches the closed

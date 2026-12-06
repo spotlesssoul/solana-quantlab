@@ -171,18 +171,21 @@ function route() {
 window.addEventListener('hashchange', route);
 
 $('#header-run').addEventListener('click', async () => {
-  if (state.lastRunConfig) {
-    const btn = $('#header-run');
-    btn.disabled = true; btn.textContent = 'Running…';
-    try {
-      const r = await api('/api/backtest', { method: 'POST', body: JSON.stringify(state.lastRunConfig) });
-      state.currentResult = r;
-      setHeaderWindow(r);
-      location.hash = '#/results';
-    } catch (e) { alert('Backtest failed: ' + e.message); } finally { btn.disabled = false; btn.textContent = '▶ Run Backtest'; }
-  } else {
-    location.hash = '#/builder';
-  }
+  // Always run a backtest (the current Builder configuration — the
+  // defaults on a fresh load: Fartcoin/SOL, MA 20/50) and show feedback.
+  // Previously this only re-ran a saved config and silently jumped to the
+  // Builder on a fresh load, so it looked dead: no feedback, no run.
+  const btn = $('#header-run');
+  btn.disabled = true; btn.textContent = 'Running…';
+  try {
+    const cfg = builderConfig();
+    if (!cfg.pool) cfg.pool = FARTCOIN; // Builder list not loaded yet
+    const r = await api('/api/backtest', { method: 'POST', body: JSON.stringify(cfg) });
+    state.currentResult = r;
+    state.lastRunConfig = cfg;
+    setHeaderWindow(r);
+    location.hash = '#/results';
+  } catch (e) { alert('Backtest failed: ' + e.message); } finally { btn.disabled = false; btn.textContent = '▶ Run Backtest'; }
 });
 
 // ---------------------------------------------------------------- KPI cards
@@ -332,8 +335,12 @@ function builderConfig() {
     pool: addrInput || $('#b-pool').value,
     timeframe: $('#b-timeframe').value,
     capital: Number($('#b-capital').value) || 10000,
-    fee: (Number($('#b-fee').value) || 0.3) / 100,
-    slippage: (Number($('#b-slippage').value) || 0.05) / 100,
+    // Round the percent inputs to 2 decimals first: a number input's step
+    // arithmetic can store 0.3 as the float32 artifact 0.30000001192092896
+    // (and 0.05 as 0.05000000074505806). Rounding here keeps the fee and
+    // slippage used by the backtest exact.
+    fee: (Math.round((Number($('#b-fee').value) || 0.3) * 100) / 100) / 100,
+    slippage: (Math.round((Number($('#b-slippage').value) || 0.05) * 100) / 100) / 100,
     fast: Number($('#b-fast').value) || 20,
     slow: Number($('#b-slow').value) || 50,
     lookback: Number($('#b-lookback').value) || 12,
@@ -426,6 +433,16 @@ $('#b-pool').addEventListener('change', () => { $('#b-pool-addr').value = ''; lo
 $('#b-pool-addr').addEventListener('change', () => { const a = $('#b-pool-addr').value.trim(); if (a) loadBuilderPoolInfo(a); else loadBuilderPoolInfo($('#b-pool').value); });
 ['b-timeframe', 'b-capital', 'b-fee', 'b-slippage', 'b-fast', 'b-slow', 'b-lookback', 'b-mom-entry', 'b-meanrev-ma', 'b-meanrev-entry', 'b-start', 'b-end'].forEach((id) => {
   document.getElementById(id).addEventListener('input', updateBuilderPreview);
+});
+
+// Keep the fee/slippage inputs free of float step artifacts in the DOM too
+// (a number input can hold 0.30000001192092896 after step arithmetic).
+// Normalise on change (not on every keystroke) so typing is unaffected.
+[['b-fee', 2], ['b-slippage', 2]].forEach(([id, dp]) => {
+  document.getElementById(id).addEventListener('change', (e) => {
+    const v = Number(e.target.value);
+    if (Number.isFinite(v)) e.target.value = (Math.round(v * 10 ** dp) / 10 ** dp).toFixed(dp);
+  });
 });
 
 async function runBacktestFromBuilder(compare) {
@@ -726,7 +743,7 @@ async function loadMethodology() {
       $('#m-snapshots').textContent = u.snapshot_dates.join(', ');
       $('#m-universe').textContent = `${fmtNum(u.total)} pools (${fmtNum(u.active)} active, ${fmtNum(u.inactive)} inactive) across snapshots ${u.snapshot_dates.join(', ')}.`;
     }
-    $('#m-tests').textContent = '24/24 unit tests pass (npm test, Phase 2).';
+    $('#m-tests').textContent = '30/30 tests pass (npm test: engine + validation + server).';
   } catch (e) {
     $('#m-key-status').textContent = 'Could not reach the server — start it with npm start.';
   }
